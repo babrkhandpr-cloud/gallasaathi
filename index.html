@@ -2,7 +2,11 @@
 <html lang="hi-Latn">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#101827"><meta name="description" content="GallaSaathi - simple business khata and customer ledger">
+<meta name="theme-color" content="#101827">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GallaSaathi"><meta name="description" content="GallaSaathi - simple business khata and customer ledger">
 <title>GallaSaathi 2.0</title>
 <style>
 :root{--bg:#f4f6fa;--surface:#fff;--ink:#152238;--muted:#718096;--line:#e5eaf1;--navy:#101827;--navy2:#1c2a40;--red:#b4232d;--red-soft:#fff0f0;--green:#13845b;--green-soft:#e9f8f1;--gold:#e7b84b;--shadow:0 8px 28px rgba(19,34,56,.07);--radius:18px;color-scheme:light}
@@ -43,4 +47,13 @@ function reports(){const txs=data.flatMap(c=>c.tx.map(t=>({...t,cname:c.name})))
 function settings(){$('heroTitle').textContent='App settings';$('app').innerHTML=`<div class="section-head"><h2>Settings & backup</h2><span class="pill">GallaSaathi 2.0</span></div><section class="panel"><b>Cloud account</b><p class="sub">${user?esc(user.email)+' · Google account connected':'Abhi data sirf is phone par saved hai. Cloud backup ke liye Google se login karein.'}</p><button class="btn darkbtn wide" onclick="handleAuth()">${user?'Logout':'Google se login / cloud backup'}</button><p class="sub" id="statusText">${queue.length?'Cloud sync queue: '+queue.length+' pending':'Local backup active'}</p></section><section class="panel"><b>Data backup</b><p class="sub">Apne customer aur transaction records ki JSON copy download karein ya purana backup restore karein.</p><div class="twobtn"><button class="btn softbtn" onclick="backup()">Backup download</button><button class="btn softbtn" onclick="$('file').click()">Restore backup</button></div><input type="file" id="file" accept=".json,application/json" hidden onchange="restore(this.files[0])"></section><section class="panel"><b>About GallaSaathi</b><div class="reportline"><span>Version</span><b>2.0 · Step 1</b></div><div class="reportline"><span>Storage</span><b>Local + Supabase</b></div><div class="reportline"><span>Login</span><b>Google OAuth</b></div></section>`}
 function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='gallasaathi-backup.json';a.click();URL.revokeObjectURL(a.href)}async function restore(file){if(!file)return;try{const d=JSON.parse(await file.text());if(!Array.isArray(d)||!d.every(c=>Number.isFinite(c.id)&&typeof c.name==='string'&&typeof c.phone==='string'&&Array.isArray(c.tx)&&c.tx.every(t=>Number.isFinite(t.id)&&Number.isFinite(t.amt))))throw 0;for(const c of d){let mine=data.find(x=>x.id===c.id);if(!mine){mine={id:c.id,name:c.name,phone:c.phone,tx:[]};data.push(mine);push('customers',custRow(mine))}for(const t of c.tx)if(!mine.tx.some(x=>x.id===t.id)){mine.tx.push(t);push('transactions',txRow(mine,t))}}save();toast('Backup restore ho gaya')}catch(e){toast('Backup file valid nahi hai')}}
 render();if(sb){sb.auth.getSession().then(({data:s})=>{if(s.session)signedIn(s.session.user)});sb.auth.onAuthStateChange((ev,s)=>{if(s&&(!user||user.id!==s.user.id))setTimeout(()=>signedIn(s.user),0);else if(ev==='SIGNED_OUT'){user=null;render()}})}addEventListener('online',sync);
-</script></body></html>
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(err => console.warn('PWA setup:', err));
+  });
+}
+</script>
+
+</body></html>
